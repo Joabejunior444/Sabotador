@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>O Sabotador 🎭</title>
+
+<style>
+:root{
+  --bg:#0b0b18;
+  --card:rgba(255,255,255,0.07);
+  --neon:#7c7cff;
+  --neon2:#00e5ff;
+  --danger:#ff4d4d;
+  --success:#4dff88;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:radial-gradient(circle at top,#15152e,var(--bg));
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.screen{display:none;max-width:480px;width:100%;padding:20px;}
+.active{display:block;}
+
+.card{
+  background:var(--card);
+  padding:25px;
+  border-radius:20px;
+  text-align:center;
+  box-shadow:0 0 30px var(--neon);
+  animation:fadeIn .3s ease;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:scale(.9)}
+  to{opacity:1;transform:scale(1)}
+}
+
+h1,h2{color:var(--neon2)}
+
+button{
+  background:linear-gradient(135deg,var(--neon),var(--neon2));
+  border:none;
+  padding:12px 18px;
+  border-radius:14px;
+  margin:6px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:active{transform:scale(.92)}
+
+.secondary{
+  background:transparent;
+  color:var(--neon2);
+  border:2px solid var(--neon2);
+}
+
+.difficulty button.selected{
+  box-shadow:0 0 20px var(--neon2);
+  border:2px solid #fff;
+  transform:scale(1.05);
+}
+
+.word{
+  font-size:2.4rem;
+  margin:20px 0;
+  color:var(--neon);
+}
+
+.timer{
+  font-size:1.8rem;
+  color:#ffe600;
+  animation:pulse 1s infinite;
+}
+
+@keyframes pulse{50%{transform:scale(1.2)}}
+
+input{
+  padding:10px;
+  margin:6px;
+  border-radius:10px;
+  border:none;
+  width:90%;
+}
+
+table{
+  width:100%;
+  margin-top:15px;
+  border-collapse:collapse;
+}
+
+th,td{
+  padding:8px;
+  border-bottom:1px solid rgba(255,255,255,0.2);
+}
+
+.correct{color:var(--success)}
+.wrong{color:var(--danger)}
+
+ul{text-align:left;padding-left:20px}
+
+/* FULLSCREEN DISCRETO */
+.fullscreen-btn{
+  position:fixed;
+  top:12px;
+  right:12px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.2);
+  color:#fff;
+  padding:8px 10px;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:14px;
+  z-index:999;
+  transition:.2s;
+}
+.fullscreen-btn:hover{
+  background:rgba(255,255,255,0.15);
+}
+.fullscreen-btn.hidden{
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- FULLSCREEN BUTTON -->
+<div class="fullscreen-btn" id="fsBtn" onclick="toggleFullscreen()">⛶</div>
+
+<!-- HOME -->
+<div class="screen active" id="home">
+  <div class="card">
+    <h1>🎭 O Sabotador</h1>
+    <p>Descubra quem está mentindo.</p>
+    <button onclick="show('start')">🎮 Jogar</button>
+    <button class="secondary" onclick="show('rules')">📜 Como Jogar</button>
+  </div>
+</div>
+
+<!-- RULES -->
+<div class="screen" id="rules">
+  <div class="card">
+    <h2>📜 Como Jogar</h2>
+    <ul>
+      <li>Todos recebem a mesma palavra.</li>
+      <li>O Sabotador recebe outra palavra.</li>
+      <li>Discutam e tentem se enganar.</li>
+      <li>No final, todos votam.</li>
+    </ul>
+    <button class="secondary" onclick="show('home')">⬅ Voltar</button>
+  </div>
+</div>
+
+<!-- START -->
+<div class="screen" id="start">
+  <div class="card">
+    <h2>Jogadores</h2>
+    <button onclick="setPlayers(4)">4</button>
+    <button onclick="setPlayers(5)">5</button>
+    <button onclick="setPlayers(6)">6</button>
+
+    <h2>Dificuldade</h2>
+    <div class="difficulty">
+      <button onclick="selectDifficulty('easy',this)">😌 Fácil</button>
+      <button onclick="selectDifficulty('normal',this)">😐 Normal</button>
+      <button onclick="selectDifficulty('hard',this)">😈 Difícil</button>
+    </div>
+
+    <button class="secondary" onclick="show('home')">⬅ Voltar</button>
+  </div>
+</div>
+
+<!-- NAMES -->
+<div class="screen" id="names">
+  <div class="card">
+    <h2>Nomes</h2>
+    <div id="nameInputs"></div>
+    <button onclick="startRound()">Começar</button>
+    <button class="secondary" onclick="show('start')">⬅ Voltar</button>
+  </div>
+</div>
+
+<!-- SECRET -->
+<div class="screen" id="secret">
+  <div class="card">
+    <h2 id="playerTurn"></h2>
+    <button onclick="revealWord()">👁️ Revelar</button>
+    <div class="word" id="secretWord" style="display:none"></div>
+    <button class="secondary" onclick="hideAndNext()">Passar</button>
+  </div>
+</div>
+
+<!-- DISCUSSION -->
+<div class="screen" id="discussion">
+  <div class="card">
+    <h2>🗣️ Discussão</h2>
+    <div class="timer" id="timer">60</div>
+    <button onclick="endDiscussion()">Votar</button>
+  </div>
+</div>
+
+<!-- VOTE -->
+<div class="screen" id="vote">
+  <div class="card">
+    <h2 id="voteTurn"></h2>
+    <div id="voteButtons"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="result">
+  <div class="card">
+    <h2>🏆 Resultado</h2>
+    <div id="resultText"></div>
+    <table id="voteTable"></table>
+    <button onclick="startRound()">Nova Rodada</button>
+    <button class="secondary" onclick="location.reload()">Início</button>
+  </div>
+</div>
+
+<script>
+let players=0,names=[],words=[],votes=[],voteHistory=[];
+let sabotage=0,current=0,voteTurn=0,timer;
+let difficulty="normal";
+
+const themes={
+  easy:[["PIZZA","HAMBÚRGUER"],["CACHORRO","GATO"]],
+  normal:[["NETFLIX","CINEMA"],["PRAIA","PISCINA"]],
+  hard:[["RIO","LAGO"],["ESCOLA","FACULDADE"]]
+};
+
+const show=id=>{
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+};
+
+function toggleFullscreen(){
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen();
+    document.getElementById("fsBtn").classList.add("hidden");
+  }else{
+    document.exitFullscreen();
+  }
+}
+
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement){
+    document.getElementById("fsBtn").classList.remove("hidden");
+  }
+});
+
+function selectDifficulty(level,btn){
+  difficulty=level;
+  document.querySelectorAll(".difficulty button").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+}
+
+function setPlayers(n){
+  players=n;
+  const div=document.getElementById("nameInputs");
+  div.innerHTML="";
+  for(let i=0;i<n;i++){
+    const input=document.createElement("input");
+    input.placeholder=`Jogador ${i+1}`;
+    div.appendChild(input);
+  }
+  show("names");
+}
+
+function startRound(){
+  names=[...document.querySelectorAll("input")].map((i,idx)=>i.value||`Jogador ${idx+1}`);
+  const pair=themes[difficulty][Math.floor(Math.random()*themes[difficulty].length)];
+  sabotage=Math.floor(Math.random()*players);
+  words=names.map((_,i)=>i===sabotage?pair[1]:pair[0]);
+  votes=new Array(players).fill(0);
+  voteHistory=[];
+  current=0;
+  show("secret");
+  updateSecret();
+}
+
+function updateSecret(){
+  document.getElementById("playerTurn").textContent=`Vez de ${names[current]}`;
+  document.getElementById("secretWord").style.display="none";
+}
+
+function revealWord(){
+  const w=document.getElementById("secretWord");
+  w.textContent=words[current];
+  w.style.display="block";
+}
+
+function hideAndNext(){
+  current++;
+  current<players?updateSecret():startDiscussion();
+}
+
+function startDiscussion(){
+  show("discussion");
+  let time=difficulty==="easy"?90:difficulty==="hard"?45:60;
+  document.getElementById("timer").textContent=time;
+  timer=setInterval(()=>{
+    time--;
+    document.getElementById("timer").textContent=time;
+    if(time<=0) endDiscussion();
+  },1000);
+}
+
+function endDiscussion(){
+  clearInterval(timer);
+  voteTurn=0;
+  showVote();
+}
+
+function showVote(){
+  show("vote");
+  document.getElementById("voteTurn").textContent=`${names[voteTurn]} vote`;
+  const div=document.getElementById("voteButtons");
+  div.innerHTML="";
+  names.forEach((n,i)=>{
+    if(i===voteTurn)return;
+    const b=document.createElement("button");
+    b.textContent=n;
+    b.onclick=()=>{
+      votes[i]++;
+      voteHistory.push({from:names[voteTurn],to:n});
+      voteTurn++;
+      voteTurn<players?showVote():showResult();
+    };
+    div.appendChild(b);
+  });
+}
+
+function showResult(){
+  show("result");
+  const impostor=names[sabotage];
+  const most=votes.indexOf(Math.max(...votes));
+
+  document.getElementById("resultText").innerHTML =
+    most===sabotage
+    ?`🎯 <b>${impostor}</b> foi descoberto!`
+    :`❌ <b>${impostor}</b> enganou todo mundo!`;
+
+  let table="<tr><th>Jogador</th><th>Voto</th><th>Status</th></tr>";
+  voteHistory.forEach(v=>{
+    const ok=v.to===impostor;
+    table+=`
+      <tr>
+        <td>${v.from}</td>
+        <td>${v.to}</td>
+        <td class="${ok?'correct':'wrong'}">${ok?'✅ Acertou':'❌ Errou'}</td>
+      </tr>`;
+  });
+  document.getElementById("voteTable").innerHTML=table;
+}
+</script>
+
+</body>
+</html>
